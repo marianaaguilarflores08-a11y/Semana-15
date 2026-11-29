@@ -1,0 +1,106 @@
+---
+title: "Regresión logística binaria: Factores asociados a la diabetes mellitus"
+author: "Aguilar Flores Mariana"
+format: docx
+editor: visual
+---
+
+```{r}
+library(tidyverse)
+library(here)
+library(rio)
+library(gtsummary)
+library(flextable)
+library(broom)
+```
+
+```{r}
+data_diabetes <- read.csv2(
+  "C:/Users/HP/Desktop/data/diabetes_limpio.csv",
+  fileEncoding = "UTF-8-BOM"
+)
+
+names(data_diabetes)
+dim(data_diabetes)
+```
+
+# Identification de variables
+
+```{r}
+str(data_diabetes)
+
+table(data_diabetes$diabetes_5a)
+
+colSums(is.na(data_diabetes))
+```
+
+# Objetivo
+
+Determinar los factores asociados a la presencia de diabetes mellitus mediante un modelo de regresión logística binaria, considerando la edad, los niveles de glucosa, el índice de masa corporal, la presión sanguínea y los antecedentes de diabetes.
+
+## Preparacion de variables
+
+```{r}
+data_diabetes <- data_diabetes %>%
+  mutate(
+    diabetes_5a = factor(
+      diabetes_5a,
+      levels = c("negativo", "positivo")
+    ),
+    imc = as.numeric(gsub(",", ".", imc)),
+    historial_diabetes = as.numeric(
+      gsub(",", ".", historial_diabetes)
+    )
+  )
+
+table(data_diabetes$diabetes_5a)
+```
+
+# Regresión logistica binaria no ajustada
+
+```{r}
+tabla_regresion <- data_diabetes %>%
+  tbl_uvregression(
+    method = glm,
+    y = diabetes_5a,
+    method.args = list(family = binomial),
+    exponentiate = TRUE,
+    include = c(
+      edad,
+      glucosa_2h,
+      imc,
+      presion_sanguinea,
+      historial_diabetes
+    ),
+    label = list(
+      edad ~ "Edad (años)",
+      glucosa_2h ~ "Glucosa a las 2 horas",
+      imc ~ "Índice de masa corporal",
+      presion_sanguinea ~ "Presión sanguínea",
+      historial_diabetes ~ "Antecedentes de diabetes"
+    )
+  ) %>%
+  modify_header(
+    label = "**Característica**",
+    estimate = "**OR no ajustado**",
+    p.value = "**Valor p**"
+  ) %>%
+  bold_labels() %>%
+  bold_p(t = 0.05)
+
+tabla_regresion
+```
+
+### Interpretación
+
+En la tabla podemos observar que la edad presenta una relación estadísticamente significativa con la diabetes mellitus, con un valor de p \< 0.001 (IC 95%: 1.03–1.06); asimismo, presenta un OR = 1.04, lo cual indica que por cada año adicional de edad, las chances de presentar diabetes mellitus aumentan en un 4%.
+
+Con respecto a la glucosa a las 2 horas, se evidencia una asociación estadísticamente significativa con la diabetes mellitus, con un valor de p \< 0.001 (IC 95%: 1.03–1.05) y un OR = 1.04, lo cual indica que por cada unidad de incremento en la glucosa, las chances de presentar diabetes mellitus aumentan en un 4%.
+
+Asimismo, el índice de masa corporal presenta una relación estadísticamente significativa con la diabetes mellitus, con un valor de p \< 0.001 (IC 95%: 1.08–1.14) y un OR = 1.11, lo que indica que por cada unidad adicional de IMC, las chances de presentar diabetes mellitus aumentan en un 11%.
+
+En cuanto a la presión sanguínea, se evidencia una asociación estadísticamente significativa con la diabetes mellitus, con un valor de p \< 0.001 (IC 95%: 1.02–1.04) y un OR = 1.03, lo cual indica que por cada unidad de incremento en la presión sanguínea, las chances de presentar diabetes mellitus aumentan en un 3%.
+
+Finalmente, el índice de antecedentes de diabetes presenta una asociación estadísticamente significativa con la diabetes mellitus, con un valor de p \< 0.001 (IC 95%: 1.88–4.71) y un OR = 2.95, lo cual indica que por cada unidad adicional de este índice, las chances de presentar diabetes mellitus se multiplican por 2.95.
+
+En conjunto, todas las variables evaluadas presentan una asociación positiva y estadísticamente significativa con la diabetes mellitus. Sin embargo, al tratarse de una regresión logística no ajustada, estos resultados no permiten establecer causalidad ni asociaciones independientes de las demás variables.
